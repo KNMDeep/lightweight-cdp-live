@@ -1,0 +1,338 @@
+[
+{
+"table": "int_company_resolution",
+"file": "int_company_resolution.parquet",
+"schema": "main_intermediate",
+"layer": "intermediate",
+"rows": 11
+},
+{
+"table": "int_org_account",
+"file": "int_org_account.parquet",
+"schema": "main_intermediate",
+"layer": "intermediate",
+"rows": 6
+},
+{
+"table": "int_usage_events",
+"file": "int_usage_events.parquet",
+"schema": "main_intermediate",
+"layer": "intermediate",
+"rows": 45
+},
+{
+"table": "int_user_identity",
+"file": "int_user_identity.parquet",
+"schema": "main_intermediate",
+"layer": "intermediate",
+"rows": 9
+},
+{
+"table": "dim_account",
+"file": "dim_account.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 10
+},
+{
+"table": "dim_company",
+"file": "dim_company.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 11
+},
+{
+"table": "dim_organization",
+"file": "dim_organization.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 6
+},
+{
+"table": "dim_user",
+"file": "dim_user.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 8
+},
+{
+"table": "fct_trace_volume",
+"file": "fct_trace_volume.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 32
+},
+{
+"table": "fct_usage_events",
+"file": "fct_usage_events.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 45
+},
+{
+"table": "mart_account_360",
+"file": "mart_account_360.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 10
+},
+{
+"table": "mart_prospects",
+"file": "mart_prospects.parquet",
+"schema": "main_marts",
+"layer": "marts",
+"rows": 2
+},
+{
+"table": "raw_account_org_map",
+"file": "raw_account_org_map.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 5
+},
+{
+"table": "raw_api_keys",
+"file": "raw_api_keys.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 6
+},
+{
+"table": "raw_cli_wizard",
+"file": "raw_cli_wizard.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 2
+},
+{
+"table": "raw_datasets",
+"file": "raw_datasets.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 5
+},
+{
+"table": "raw_docs_mcp_events",
+"file": "raw_docs_mcp_events.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 2
+},
+{
+"table": "raw_experiments",
+"file": "raw_experiments.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 22
+},
+{
+"table": "raw_members",
+"file": "raw_members.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 11
+},
+{
+"table": "raw_news_events",
+"file": "raw_news_events.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 10
+},
+{
+"table": "raw_organizations",
+"file": "raw_organizations.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 6
+},
+{
+"table": "raw_products",
+"file": "raw_products.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 5
+},
+{
+"table": "raw_projects",
+"file": "raw_projects.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 7
+},
+{
+"table": "raw_prompts",
+"file": "raw_prompts.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 4
+},
+{
+"table": "raw_salesforce_accounts",
+"file": "raw_salesforce_accounts.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 10
+},
+{
+"table": "raw_segment_pages",
+"file": "raw_segment_pages.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 10
+},
+{
+"table": "raw_signal_companies",
+"file": "raw_signal_companies.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 11
+},
+{
+"table": "raw_tech_detections",
+"file": "raw_tech_detections.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 6
+},
+{
+"table": "raw_trace_volume",
+"file": "raw_trace_volume.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 32
+},
+{
+"table": "raw_users",
+"file": "raw_users.parquet",
+"schema": "main_raw",
+"layer": "raw",
+"rows": 9
+},
+{
+"table": "stg_product__api_keys",
+"file": "stg_product__api_keys.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 6
+},
+{
+"table": "stg_product__cli_wizard",
+"file": "stg_product__cli_wizard.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 2
+},
+{
+"table": "stg_product__datasets",
+"file": "stg_product__datasets.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 5
+},
+{
+"table": "stg_product__docs_mcp_events",
+"file": "stg_product__docs_mcp_events.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 2
+},
+{
+"table": "stg_product__experiments",
+"file": "stg_product__experiments.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 22
+},
+{
+"table": "stg_product__members",
+"file": "stg_product__members.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 11
+},
+{
+"table": "stg_product__organizations",
+"file": "stg_product__organizations.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 6
+},
+{
+"table": "stg_product__projects",
+"file": "stg_product__projects.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 7
+},
+{
+"table": "stg_product__prompts",
+"file": "stg_product__prompts.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 4
+},
+{
+"table": "stg_product__segment_pages",
+"file": "stg_product__segment_pages.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 10
+},
+{
+"table": "stg_product__trace_volume",
+"file": "stg_product__trace_volume.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 32
+},
+{
+"table": "stg_product__users",
+"file": "stg_product__users.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 9
+},
+{
+"table": "stg_salesforce__account_org_map",
+"file": "stg_salesforce__account_org_map.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 5
+},
+{
+"table": "stg_salesforce__accounts",
+"file": "stg_salesforce__accounts.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 10
+},
+{
+"table": "stg_signals__companies",
+"file": "stg_signals__companies.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 11
+},
+{
+"table": "stg_signals__news_events",
+"file": "stg_signals__news_events.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 10
+},
+{
+"table": "stg_signals__products",
+"file": "stg_signals__products.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 5
+},
+{
+"table": "stg_signals__tech_detections",
+"file": "stg_signals__tech_detections.parquet",
+"schema": "main_staging",
+"layer": "staging",
+"rows": 6
+}
+]

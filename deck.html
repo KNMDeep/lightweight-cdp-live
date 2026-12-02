@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightweight CDP</title>
+<meta name="description" content="A self-contained slide deck presenting a lightweight Customer Data Platform built in dbt, orchestrated with Airflow, and queryable live over MCP.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#0e1428; --surface:#151c33; --surface2:#1b2342;
+    --line:#273155; --text:#eaeefb; --muted:#9aa6c4; --faint:#6b76a0;
+    --indigo:#89a3ff; --indigo-dim:#5566b8; --emerald:#4fd6a4; --amber:#f5c15a;
+    --rose:#ff7a86; --cyan:#67d3e8;
+    --shadow:0 20px 60px rgba(0,0,0,.45);
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  /* ---------- deck frame ---------- */
+  .deck{position:fixed; inset:0}
+  .slide{
+    position:absolute; inset:0; display:none;
+    padding:clamp(28px,5vw,76px); overflow:auto;
+    flex-direction:column; animation:fade .4s ease;
+  }
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1;transform:none}}
+  .slide::before{content:""; position:absolute; inset:0; z-index:-1;
+    background:radial-gradient(1200px 600px at 85% -10%, rgba(137,163,255,.10), transparent 60%),
+               radial-gradient(900px 500px at -5% 110%, rgba(79,214,164,.08), transparent 55%),
+               var(--bg);}
+  .kicker{font-size:clamp(12px,1.3vw,15px); letter-spacing:.14em; text-transform:uppercase;
+    color:var(--indigo); font-weight:700; margin:0 0 14px}
+  h1{font-size:clamp(34px,6vw,76px); line-height:1.02; margin:0; font-weight:800; letter-spacing:-.02em}
+  h2{font-size:clamp(26px,3.6vw,46px); line-height:1.08; margin:0 0 18px; font-weight:800; letter-spacing:-.015em}
+  .lead{font-size:clamp(16px,1.8vw,22px); color:var(--muted); max-width:60ch; line-height:1.5}
+  p{line-height:1.5}
+  .grow{flex:1}
+  .rowtop{display:flex; align-items:baseline; gap:16px; flex-wrap:wrap}
+  /* ---------- bits ---------- */
+  .pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border:1px solid var(--line);
+    border-radius:999px; background:var(--surface); color:var(--muted); font-size:13px; font-weight:600}
+  .pill b{color:var(--text)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--emerald)}
+  .tags{display:flex; gap:10px; flex-wrap:wrap; margin-top:26px}
+  .grid{display:grid; gap:16px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px 22px}
+  .card h3{margin:0 0 6px; font-size:17px}
+  .card p{margin:0; color:var(--muted); font-size:14.5px}
+  .num{font-size:clamp(30px,4.4vw,52px); font-weight:800; letter-spacing:-.02em; line-height:1}
+  .num.em{color:var(--emerald)} .num.in{color:var(--indigo)} .num.am{color:var(--amber)}
+  .sub{color:var(--faint); font-size:13px; margin-top:6px; text-transform:uppercase; letter-spacing:.08em; font-weight:600}
+  table{border-collapse:collapse; width:100%; font-size:clamp(12.5px,1.35vw,15.5px)}
+  th,td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--faint); font-weight:700; text-transform:uppercase; letter-spacing:.07em; font-size:12px}
+  td b{color:var(--text)} td .m{color:var(--muted)}
+  .ok{color:var(--emerald); font-weight:700} .bad{color:var(--rose); font-weight:700}
+  code,.mono{font-family:var(--mono)}
+  .code{background:#0a0f20; border:1px solid var(--line); border-radius:14px; padding:16px 18px;
+    font-family:var(--mono); font-size:clamp(12px,1.25vw,14.5px); line-height:1.7; color:#d6def7; overflow:auto}
+  .code .c{color:var(--faint)} .code .k{color:var(--indigo)} .code .s{color:var(--emerald)}
+  .arrow{color:var(--faint)}
+  .flowcol{display:flex; flex-direction:column; gap:9px; align-items:center; text-align:center}
+  .node{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 10px; width:100%}
+  .node .t{font-weight:700; font-size:14px} .node .d{color:var(--faint); font-size:11.5px; margin-top:3px}
+  .node.hl{border-color:var(--indigo); box-shadow:0 0 0 1px rgba(137,163,255,.3)}
+  .foot{position:absolute; left:clamp(28px,5vw,76px); right:clamp(28px,5vw,76px); bottom:22px;
+    display:flex; justify-content:space-between; align-items:center; color:var(--faint); font-size:12.5px}
+  /* ---------- controls ---------- */
+  .pager{position:fixed; right:20px; bottom:18px; display:flex; gap:8px; z-index:20}
+  .pager button{all:unset; cursor:pointer; width:34px;height:34px; display:grid;place-items:center;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; color:var(--muted)}
+  .pager button:hover{color:var(--text); border-color:var(--indigo)}
+  .progress{position:fixed; top:0; left:0; height:3px; background:linear-gradient(90deg,var(--indigo),var(--emerald));
+    z-index:30; transition:width .3s ease}
+  .dots{position:fixed; left:50%; transform:translateX(-50%); bottom:20px; display:flex; gap:7px; z-index:20}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--line); cursor:pointer; transition:.2s}
+  .dots i.on{background:var(--indigo); width:20px; border-radius:4px}
+  .hint{position:fixed; left:20px; bottom:18px; color:var(--faint); font-size:12px; z-index:20}
+  @media (max-width:760px){ .foot,.hint{display:none} }
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 — TITLE -->
+  <section class="slide active">
+    <div class="grow" style="display:flex;flex-direction:column;justify-content:center">
+      <p class="kicker">Reference implementation · dbt · Airflow · MCP</p>
+      <h1>Lightweight<br>Customer Data Platform</h1>
+      <p class="lead" style="margin-top:22px">Three messy sources — product usage, Salesforce CRM, and third-party
+        company intelligence — unified into one <b style="color:var(--text)">account 360</b>, resolving identities
+        with <b style="color:var(--text)">no shared key</b> between CRM and signals.</p>
+      <div class="tags">
+        <span class="pill"><span class="dot"></span> dbt build <b>104 / 104</b></span>
+        <span class="pill"><b>30</b> models · <b>56</b> tests</span>
+        <span class="pill">DuckDB · zero-credential</span>
+        <span class="pill">queryable live over <b>MCP</b></span>
+      </div>
+    </div>
+    <div class="foot"><span>KNMDeep / lightweight-cdp-dbt</span><span>Press → to begin</span></div>
+  </section>
+
+  <!-- 2 — PROBLEM -->
+  <section class="slide">
+    <p class="kicker">The problem</p>
+    <h2>One account, three systems, no shared key</h2>
+    <p class="lead">A CDP has to answer "tell me everything about this account" — but the data for one real-world
+      company is scattered across systems that were never designed to join.</p>
+    <div class="grid grow" style="grid-template-columns:repeat(3,1fr); align-content:center; margin-top:10px">
+      <div class="card"><h3>🧩 Product usage</h3><p>Users, orgs, projects, experiments, ingestion volume. Internal ids, JSON-as-text, CI noise, duplicate users.</p></div>
+      <div class="card"><h3>💼 Salesforce CRM</h3><p>Accounts with a domain and a LinkedIn URL — <span class="m">some null</span>. The commercial source of truth.</p></div>
+      <div class="card"><h3>📡 External signals</h3><p>News, funding, products, tech stack — keyed only by a <b>messy URL + LinkedIn</b>. <b class="bad">No Salesforce id.</b></p></div>
+    </div>
+    <p class="lead" style="margin-top:8px">The join between CRM and signals has to be <b style="color:var(--text)">earned</b> — that's the exercise.</p>
+    <div class="foot"><span>02 · Problem</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 3 — ARCHITECTURE -->
+  <section class="slide">
+    <p class="kicker">Architecture</p>
+    <h2>Landing → staging → intermediate → marts</h2>
+    <div class="grow" style="display:grid; grid-template-columns:repeat(4,1fr); gap:18px; align-items:center; margin-top:4px">
+      <div class="flowcol">
+        <div class="sub">Raw · 18 seeds</div>
+        <div class="node"><div class="t">product usage</div><div class="d">12 tables</div></div>
+        <div class="node"><div class="t">salesforce</div><div class="d">2 tables</div></div>
+        <div class="node"><div class="t">signals</div><div class="d">4 tables</div></div>
+      </div>
+      <div class="flowcol">
+        <div class="sub">Staging</div>
+        <div class="node"><div class="t">stg_*</div><div class="d">cast · parse JSON<br>normalize URLs & domains</div></div>
+        <div class="d" style="color:var(--faint);font-size:11.5px">one model per source table</div>
+      </div>
+      <div class="flowcol">
+        <div class="sub">Intermediate</div>
+        <div class="node hl"><div class="t">int_company_resolution ★</div><div class="d">signal → account</div></div>
+        <div class="node"><div class="t">int_user_identity</div><div class="d">dedup people</div></div>
+        <div class="node"><div class="t">int_org_account</div><div class="d">org → account</div></div>
+      </div>
+      <div class="flowcol">
+        <div class="sub">Marts</div>
+        <div class="node hl"><div class="t">mart_account_360</div><div class="d">the payoff</div></div>
+        <div class="node"><div class="t">mart_prospects</div><div class="d">net-new pipeline</div></div>
+        <div class="node"><div class="t">dims · facts</div><div class="d">account · company · user</div></div>
+      </div>
+    </div>
+    <div class="tags">
+      <span class="pill"><b>Airflow</b> orchestrates — ingest DAG → Dataset → dbt (Cosmos)</span>
+      <span class="pill"><b>MCP</b> bundle serves the gold marts read-only</span>
+    </div>
+    <div class="foot"><span>03 · Architecture</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 4 — RESOLUTION ALGO -->
+  <section class="slide">
+    <p class="kicker">The hard part</p>
+    <h2>Resolving signal companies to accounts</h2>
+    <div class="grow" style="display:grid; grid-template-columns:1.1fr 1fr; gap:26px; align-items:center">
+      <div>
+        <p class="lead" style="margin-bottom:18px">No shared id — only three candidate keys of varying trust. We let
+          <b style="color:var(--text)">corroboration</b> decide, not a single key.</p>
+        <div class="grid" style="gap:12px">
+          <div class="card"><h3>1 · Normalize</h3><p>LinkedIn slug, linkedin_domain, and website host — strip <code>www</code>, paths, <code>?utm</code>, lowercase, empty⇒null.</p></div>
+          <div class="card"><h3>2 · Vote</h3><p>Count how many keys agree per (company, account). A key matching several accounts votes for each — so a unique key breaks ties.</p></div>
+          <div class="card"><h3>3 · Rank + tiebreak</h3><p>Most votes wins; ties prefer <b>a registered domain over a social slug</b>. No candidates ⇒ unresolved (a prospect).</p></div>
+        </div>
+      </div>
+      <div class="code" aria-hidden="true">
+<span class="c">-- confidence falls out of the vote</span>
+<span class="k">case</span>
+  <span class="k">when</span> account <span class="k">is null</span>  <span class="k">then</span> <span class="s">'unresolved'</span>
+  <span class="k">when</span> is_ambiguous    <span class="k">then</span> <span class="s">'low'</span>
+  <span class="k">when</span> votes >= 2      <span class="k">then</span> <span class="s">'high'</span>
+  <span class="k">else</span>                   <span class="s">'medium'</span>
+<span class="k">end</span>
+
+<span class="c">-- the tiebreak that matters</span>
+<span class="k">order by</span> votes <span class="k">desc</span>,
+         has_domain_evidence <span class="k">desc</span>,
+         account_id
+      </div>
+    </div>
+    <div class="foot"><span>04 · Identity resolution</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 5 — TRAPS -->
+  <section class="slide">
+    <p class="kicker">Why it's hard — the planted edge cases</p>
+    <h2>Five cases separate right from plausible</h2>
+    <table class="grow" style="align-self:start">
+      <thead><tr><th>Case</th><th>The trap</th><th>Correct outcome</th></tr></thead>
+      <tbody>
+        <tr><td><b>Hooli ×2</b></td><td class="m">Two accounts share <code>hooli.com</code></td><td>Split by LinkedIn slug → <b>ACC006 ≠ ACC007</b> <span class="ok">✓</span></td></tr>
+        <tr><td><b>sc11 — Acme dup</b></td><td class="m">Its LinkedIn slug wrongly points at <b>pied-piper</b></td><td>Domain overrules slug → <b>Acme</b>, flagged low <span class="ok">✓</span></td></tr>
+        <tr><td><b>Globex</b></td><td class="m">CRM account's domain is <b>null</b></td><td>Matched via the LinkedIn slug <span class="ok">✓</span></td></tr>
+        <tr><td><b>Wayne</b></td><td class="m">Website host ≠ account domain</td><td>Slug + linkedin_domain win over the host <span class="ok">✓</span></td></tr>
+        <tr><td><b>Prospect AI / Stark</b></td><td class="m">No matching account / no identifiers</td><td>Left <b>unresolved</b> → surfaced as prospects <span class="ok">✓</span></td></tr>
+      </tbody>
+    </table>
+    <p class="lead" style="margin-top:6px">The headline failure mode: a "LinkedIn-slug-wins" resolver sends <b style="color:var(--rose)">sc11 to Pied Piper</b>
+      and leaks Acme's news onto it. Every case is pinned by a dbt test.</p>
+    <div class="foot"><span>05 · Edge cases</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 6 — RESULT -->
+  <section class="slide">
+    <p class="kicker">Resolution result</p>
+    <h2>11 signal companies, deterministically resolved</h2>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr); margin:6px 0 20px">
+      <div class="card"><div class="num in">9</div><div class="sub">resolved to an account</div></div>
+      <div class="card"><div class="num am">1</div><div class="sub">ambiguous (sc11 → Acme)</div></div>
+      <div class="card"><div class="num em">2</div><div class="sub">prospects (no account)</div></div>
+      <div class="card"><div class="num">100%</div><div class="sub">match the expected key</div></div>
+    </div>
+    <div class="code grow" style="align-self:stretch">
+<span class="c">company            → account   confidence   note</span>
+sc01 Acme          → ACC001    <span class="s">high</span>       clean 3-key match
+sc05 Hooli Inc     → ACC007    <span class="s">high</span>       slug disambiguates the shared domain
+sc06 Hooli         → ACC006    <span class="s">high</span>       "
+sc02 Globex        → ACC002    <span class="s">medium</span>     slug only (CRM domain is null)
+sc08 Wayne Ent.    → ACC009    <span class="s">high</span>       ignores the misleading website host
+sc11 Acme (dup)    → ACC001    <span style="color:var(--amber)">low</span>        domain overrules the poison slug  <span style="color:var(--emerald)"># not Pied Piper</span>
+sc07 Stark         → <span class="c">—</span>         <span style="color:var(--rose)">unresolved</span> no identifiers at all
+sc10 Prospect AI   → <span class="c">—</span>         <span style="color:var(--rose)">unresolved</span> real prospect → pipeline
+    </div>
+    <div class="foot"><span>06 · Result</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 7 — PAYOFF 360 -->
+  <section class="slide">
+    <p class="kicker">The payoff · mart_account_360</p>
+    <h2>CRM + usage + external intelligence, per account</h2>
+    <table class="grow" style="align-self:start">
+      <thead><tr><th>Account</th><th>Orgs</th><th>Ingested</th><th>Active humans</th><th>CI runs</th><th>Signal</th></tr></thead>
+      <tbody>
+        <tr><td><b>Acme Corp</b></td><td>2 <span class="m">(acme + acme_eu)</span></td><td><b>339.6 GB</b></td><td>2</td><td>13</td><td>🟢 acquisition</td></tr>
+        <tr><td><b>Globex</b></td><td>1</td><td>115.6 GB</td><td>2</td><td>0</td><td>expands EU</td></tr>
+        <tr><td><b>Initech</b></td><td>1</td><td>43.6 GB</td><td>1</td><td>0</td><td class="m">—</td></tr>
+        <tr><td><b>Umbrella Labs</b></td><td>1</td><td>31.6 GB</td><td>1</td><td>0</td><td class="m">—</td></tr>
+      </tbody>
+    </table>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:14px">
+      <div class="card"><h3>Grain, done right</h3><p>Acme = <b>two orgs summed</b> into one account; Bob's 13 CI runs are <b>not</b> counted as active users.</p></div>
+      <div class="card"><h3>Nothing dropped</h3><p>Accounts with no usage or signals still appear. Left joins, not inner.</p></div>
+      <div class="card"><h3>Prospects surfaced</h3><p><b>Prospect AI</b> — funded, has a product + tech stack, no account yet. Net-new pipeline.</p></div>
+    </div>
+    <div class="foot"><span>07 · Account 360</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 8 — STACK -->
+  <section class="slide">
+    <p class="kicker">The stack</p>
+    <h2>Runnable end to end, zero credentials</h2>
+    <div class="grid grow" style="grid-template-columns:repeat(2,1fr); align-content:center; gap:18px">
+      <div class="card"><h3>🧱 dbt on DuckDB</h3><p>18 seeds → 30 models → 56 tests. <code>dbt build</code> passes <b class="ok">104/104</b>. Snowflake-portable SQL.</p></div>
+      <div class="card"><h3>🌀 Airflow + Cosmos</h3><p>Two DAGs: <code>cdp_ingest</code> (EL) emits a Dataset that triggers <code>cdp_transform</code> (dbt rendered per-model).</p></div>
+      <div class="card"><h3>🔌 MCP bundle (.mcpb)</h3><p>Read-only tools over the gold marts — <code>account_360</code>, <code>prospects</code>, <code>resolution_report</code>, ad-hoc <code>query</code>.</p></div>
+      <div class="card"><h3>📊 dbt docs</h3><p>Generated catalog + <b>model-level lineage graph</b> you can click through while presenting.</p></div>
+    </div>
+    <div class="foot"><span>08 · Stack</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 9 — RUNBOOK -->
+  <section class="slide">
+    <p class="kicker">Demo runbook · where everything lives</p>
+    <h2>Docs, queries & how to present</h2>
+    <div class="grow" style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-content:start; margin-top:4px">
+      <div>
+        <div class="sub">View the docs (local)</div>
+        <div class="code" style="margin-top:8px">
+<span class="c"># dbt lineage graph</span>
+<span class="k">cd</span> dbt
+dbt docs generate
+dbt docs serve --port 8081
+<span class="c"># → localhost:8081</span>
+
+<span class="c"># Airflow UI</span>
+<span class="k">cd</span> airflow
+astro dev start
+<span class="c"># → localhost:8080</span>
+<span class="c">#   (admin / admin)</span>
+        </div>
+      </div>
+      <div>
+        <div class="sub">Query the data</div>
+        <div class="code" style="margin-top:8px">
+<span class="c"># 1 · DuckDB CLI</span>
+duckdb dbt/cdp.duckdb
+<span class="k">select</span> * <span class="k">from</span>
+ main_marts.mart_account_360;
+
+<span class="c"># 2 · dbt</span>
+dbt show --inline \
+ <span class="s">"select * from {{ ref('mart_prospects') }}"</span>
+
+<span class="c"># 3 · conversational</span>
+<span class="c"># the .mcpb in Claude Desktop</span>
+        </div>
+      </div>
+      <div>
+        <div class="sub">Present it live</div>
+        <div class="grid" style="gap:12px; margin-top:8px">
+          <div class="card"><h3>① This deck</h3><p>Full-screen in the browser. ← → to move.</p></div>
+          <div class="card"><h3>② MCP, live</h3><p>Install <code>cdp-reference.mcpb</code> → ask <span class="m">"why didn't sc11 match Pied Piper?"</span></p></div>
+          <div class="card"><h3>③ Lineage</h3><p>dbt docs graph → trace raw → 360.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>09 · Runbook</span><span>Lightweight CDP</span></div>
+  </section>
+
+  <!-- 10 — CLOSE -->
+  <section class="slide">
+    <div class="grow" style="display:flex;flex-direction:column;justify-content:center">
+      <p class="kicker">Everything is in one private repo</p>
+      <h1 style="font-size:clamp(30px,5vw,60px)">github.com/KNMDeep/<br>lightweight-cdp-dbt</h1>
+      <div class="tags" style="margin-top:28px">
+        <span class="pill"><span class="dot"></span> release <b>v1.0.0</b> · cdp-reference.mcpb</span>
+        <span class="pill"><b>dbt</b> · Airflow · MCP · DuckDB</span>
+        <span class="pill">104/104 tests green</span>
+      </div>
+      <p class="lead" style="margin-top:26px">Clone it, <code>dbt build</code>, and the whole account 360 rebuilds in under two seconds.
+        Install the <code>.mcpb</code> and ask it anything.</p>
+    </div>
+    <div class="foot"><span>10 · Thank you</span><span>Lightweight CDP</span></div>
+  </section>
+
+</div>
+
+<div class="dots" id="dots"></div>
+<div class="pager">
+  <button id="prev" aria-label="Previous">‹</button>
+  <button id="next" aria-label="Next">›</button>
+</div>
+<div class="hint">← → · Space · F fullscreen</div>
+
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var i=0, dots=document.getElementById('dots');
+  slides.forEach(function(_,n){ var d=document.createElement('i'); d.onclick=function(){go(n)}; dots.appendChild(d); });
+  var dotEls=[].slice.call(dots.children);
+  function go(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){ s.classList.toggle('active',k===i); });
+    dotEls.forEach(function(d,k){ d.classList.toggle('on',k===i); });
+    document.getElementById('prog').style.width=((i)/(slides.length-1)*100)+'%';
+  }
+  function next(){go(i+1)} function prev(){go(i-1)}
+  document.getElementById('next').onclick=next;
+  document.getElementById('prev').onclick=prev;
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();next();}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+    else if(e.key==='Home'){go(0);} else if(e.key==='End'){go(slides.length-1);}
+    else if(e.key.toLowerCase()==='f'){ if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();} else {document.exitFullscreen&&document.exitFullscreen();} }
+  });
+  // touch swipe
+  var x0=null;
+  document.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchend',function(e){ if(x0===null)return; var dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>50){dx<0?next():prev();} x0=null; },{passive:true});
+  go(0);
+})();
+</script>
+</body>
+</html>

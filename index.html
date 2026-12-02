@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightweight CDP · live</title>
+<meta name="description" content="A lightweight Customer Data Platform in dbt — slide deck, full lineage, and an in-browser SQL console that queries every mart with no backend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1020; --surface:#151c33; --line:#273155; --text:#eaeefb; --muted:#9aa6c4;
+    --faint:#6b76a0; --indigo:#89a3ff; --emerald:#4fd6a4; --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    min-height:100vh;background-image:radial-gradient(900px 500px at 85% -10%,rgba(137,163,255,.12),transparent 60%),
+    radial-gradient(800px 440px at -5% 110%,rgba(79,214,164,.09),transparent 55%)}
+  .wrap{max-width:980px;margin:0 auto;padding:clamp(28px,6vw,80px) 20px 60px}
+  .kicker{color:var(--indigo);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13px;margin:0 0 14px}
+  h1{font-size:clamp(34px,6vw,62px);line-height:1.03;margin:0;font-weight:800;letter-spacing:-.02em}
+  .lead{color:var(--muted);font-size:clamp(16px,2vw,20px);line-height:1.55;max-width:62ch;margin:20px 0 0}
+  .tags{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 0}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);
+    border-radius:999px;padding:7px 13px;font-size:13px;color:var(--muted);font-weight:600}
+  .pill b{color:var(--text)} .dot{width:8px;height:8px;border-radius:50%;background:var(--emerald)}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:40px 0 0}
+  a.card{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;background:var(--surface);
+    border:1px solid var(--line);border-radius:16px;padding:22px;transition:.15s}
+  a.card:hover{border-color:var(--indigo);transform:translateY(-2px)}
+  a.card .ic{font-size:26px}
+  a.card h3{margin:2px 0 0;font-size:18px}
+  a.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.5;flex:1}
+  a.card .go{color:var(--indigo);font-size:13px;font-weight:600}
+  .how{margin:40px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .how h3{margin:0 0 8px;font-size:16px}
+  .how p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+  .how code{font-family:var(--mono);color:var(--text);font-size:13px}
+  footer{margin:34px 0 0;color:var(--faint);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+  footer a{color:var(--muted)}
+  @media (max-width:720px){ .cards{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Lightweight Customer Data Platform · live demo</p>
+  <h1>Three sources, one account 360 —<br>queryable in your browser.</h1>
+  <p class="lead">Product usage + Salesforce CRM + third-party company intelligence, unified in dbt and resolved
+    with no shared key between CRM and signals. Everything below runs with <b style="color:var(--text)">no backend</b> —
+    the SQL engine is compiled to WebAssembly and runs on this page.</p>
+  <div class="tags">
+    <span class="pill"><span class="dot"></span> 30 models · 56 tests · 104/104</span>
+    <span class="pill"><b>DuckDB-WASM</b> · zero server</span>
+    <span class="pill">dbt · Airflow · MCP</span>
+  </div>
+
+  <div class="cards">
+    <a class="card" href="query.html">
+      <span class="ic">🦆</span>
+      <h3>Query console</h3>
+      <p>Run live SQL against every mart — account 360, resolution report, prospects. DuckDB in the browser.</p>
+      <span class="go">Open console →</span>
+    </a>
+    <a class="card" href="deck.html">
+      <span class="ic">🖥️</span>
+      <h3>Slide deck</h3>
+      <p>The 10-slide story: problem, architecture, identity resolution, results. Press <code style="font-family:var(--mono)">F</code> for full-screen.</p>
+      <span class="go">Present →</span>
+    </a>
+    <a class="card" href="lineage.html">
+      <span class="ic">🕸️</span>
+      <h3>Lineage</h3>
+      <p>The full dbt DAG — raw → staging → intermediate → marts, clickable to column level.</p>
+      <span class="go">Explore →</span>
+    </a>
+  </div>
+
+  <div class="how">
+    <h3>How "no backend" works</h3>
+    <p>The dbt marts are exported to <code>Parquet</code> and shipped as static files. The
+      <a href="query.html">query console</a> loads <code>@duckdb/duckdb-wasm</code> from a CDN, registers those
+      Parquet files, and runs your SQL entirely client-side. Free to host, nothing to keep running.
+      For a conversational interface, the repo also ships an MCP bundle (<code>cdp-reference.mcpb</code>).</p>
+  </div>
+
+  <footer>
+    <span>Lightweight CDP</span>
+    <a href="https://github.com/KNMDeep/lightweight-cdp-dbt" id="repo">source repo</a>
+    <span>built with dbt + DuckDB</span>
+  </footer>
+</div>
+</body>
+</html>
