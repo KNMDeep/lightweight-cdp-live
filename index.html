@@ -25,7 +25,7 @@
   .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);
     border-radius:999px;padding:7px 13px;font-size:13px;color:var(--muted);font-weight:600}
   .pill b{color:var(--text)} .dot{width:8px;height:8px;border-radius:50%;background:var(--emerald)}
-  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:40px 0 0}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:40px 0 0}
   a.card{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;background:var(--surface);
     border:1px solid var(--line);border-radius:16px;padding:22px;transition:.15s}
   a.card:hover{border-color:var(--indigo);transform:translateY(-2px)}
@@ -73,6 +73,12 @@
       <h3>Lineage</h3>
       <p>The full dbt DAG — raw → staging → intermediate → marts, clickable to column level.</p>
       <span class="go">Explore →</span>
+    </a>
+    <a class="card" href="airflow.html">
+      <span class="ic">🌀</span>
+      <h3>Airflow</h3>
+      <p>How it's orchestrated — two DAGs coupled by a Dataset, dbt rendered per-model by Cosmos.</p>
+      <span class="go">See the DAGs →</span>
     </a>
   </div>
 
