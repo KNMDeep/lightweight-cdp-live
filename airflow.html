@@ -169,8 +169,10 @@
   <section id="view-dags">
   <div class="dagbar">
     <div class="dagtabs">
-      <button id="tab_ingest" class="on" onclick="showDag('cdp_ingest')">cdp_ingest</button>
-      <button id="tab_transform" onclick="showDag('cdp_transform')">cdp_transform</button>
+      <button data-dag="cdp_ingest" class="on" onclick="showDag('cdp_ingest')">cdp_ingest</button>
+      <button data-dag="cdp_transform" onclick="showDag('cdp_transform')">cdp_transform</button>
+      <button data-dag="cdp_activate_crm" onclick="showDag('cdp_activate_crm')">cdp_activate_crm</button>
+      <button data-dag="cdp_activate_sdr" onclick="showDag('cdp_activate_sdr')">cdp_activate_sdr</button>
     </div>
     <div class="meta" id="meta"></div>
     <div class="ctrls">
@@ -236,11 +238,35 @@ const DAGS = {
       {id:"dim_acct", label:"dim_account",      kind:"model", x:672, y:234, w:182, h:44, deps:["int_org"]},
       {id:"done", label:"104/104", kind:"done", x:898, y:118, w:78, h:54, deps:["mart_360","mart_pros","dim_acct"]}
     ]
+  },
+  cdp_activate_crm: {
+    viewBox:"0 0 1000 240",
+    meta:{schedule:"Dataset(cdp.account_360)", tags:["cdp","activation","reverse-etl"], owner:"gtm-eng"},
+    nodes:[
+      {id:"read_360",    label:"read_account_360",     kind:"task", x:28,  y:94,  w:176, h:52, deps:[]},
+      {id:"map_sfdc",    label:"map_to_salesforce",    kind:"task", x:252, y:94,  w:176, h:52, deps:["read_360"]},
+      {id:"upsert_acct", label:"upsert_accounts",      kind:"task", x:492, y:38,  w:184, h:50, deps:["map_sfdc"]},
+      {id:"health",      label:"update_health_scores", kind:"task", x:492, y:150, w:184, h:50, deps:["map_sfdc"]},
+      {id:"sync_report", label:"sync_report",          kind:"task", x:740, y:92,  w:160, h:56, deps:["upsert_acct","health"]}
+    ]
+  },
+  cdp_activate_sdr: {
+    viewBox:"0 0 1000 180",
+    meta:{schedule:"Dataset(cdp.prospects)", tags:["cdp","activation","sdr"], owner:"gtm-eng"},
+    nodes:[
+      {id:"read_pros", label:"read_prospects",       kind:"task", x:20,  y:64, w:168, h:52, deps:[]},
+      {id:"enrich",    label:"enrich_firmographics", kind:"task", x:224, y:64, w:168, h:52, deps:["read_pros"]},
+      {id:"dedupe",    label:"dedupe_vs_crm",         kind:"task", x:428, y:64, w:160, h:52, deps:["enrich"]},
+      {id:"push",      label:"push_to_outreach",      kind:"task", x:624, y:64, w:170, h:52, deps:["dedupe"]},
+      {id:"notify",    label:"notify_sdr",            kind:"task", x:830, y:64, w:150, h:52, deps:["push"]}
+    ]
   }
 };
 const ORDER = {
   cdp_ingest:["product_usage","salesforce_crm","external_signals","publish_raw_dataset","ds_raw"],
-  cdp_transform:["seed","stg_users","stg_sf","stg_sig","stg_trace","int_res","int_user","int_org","int_usage","mart_360","mart_pros","dim_acct","done"]
+  cdp_transform:["seed","stg_users","stg_sf","stg_sig","stg_trace","int_res","int_user","int_org","int_usage","mart_360","mart_pros","dim_acct","done"],
+  cdp_activate_crm:["read_360","map_sfdc","upsert_acct","health","sync_report"],
+  cdp_activate_sdr:["read_pros","enrich","dedupe","push","notify"]
 };
 // init status
 for(const d in DAGS) DAGS[d].nodes.forEach(n=>n.status="none");
@@ -256,8 +282,7 @@ function center(n){return {x:n.x+n.w/2,y:n.y+n.h/2};}
 
 function showDag(dag){
   CURRENT=dag;
-  $("#tab_ingest").classList.toggle("on",dag==="cdp_ingest");
-  $("#tab_transform").classList.toggle("on",dag==="cdp_transform");
+  document.querySelectorAll(".dagtabs button").forEach(b=>b.classList.toggle("on",b.dataset.dag===dag));
   renderMeta(dag); renderGraph(dag); renderGrid(dag);
 }
 function renderMeta(dag){
@@ -389,9 +414,10 @@ function runDag(dag){
   });
 }
 function resetDag(dag){DAGS[dag].nodes.forEach(n=>{n.status="none";n._count=0;});}
+const ALL_DAGS=["cdp_ingest","cdp_transform","cdp_activate_crm","cdp_activate_sdr"];
 function resetAll(){
   if(RUNNING)return;
-  resetDag("cdp_ingest");resetDag("cdp_transform");
+  ALL_DAGS.forEach(resetDag);
   showDag(CURRENT);$("#toasts").innerHTML="";
 }
 function toast(msg,sub,amber){
@@ -509,7 +535,7 @@ function addRun(dag,type,dur){
 async function trigger(){
   if(RUNNING)return;RUNNING=true;
   const btn=$("#trigBtn");btn.disabled=true;$("#trigIcon").textContent="●";$("#trigLabel").textContent="Running…";
-  resetDag("cdp_ingest");resetDag("cdp_transform");
+  ALL_DAGS.forEach(resetDag);
   showDag("cdp_ingest");
   toast("▶ cdp_ingest triggered","loading 18 raw tables");
   const ti=Date.now();
@@ -527,12 +553,23 @@ async function trigger(){
   const dt=((Date.now()-tt)/1000).toFixed(1)+"s";
   UPD["cdp.account_360"]++; UPD["cdp.prospects"]++; LASTUP["cdp.account_360"]=nowStr(); LASTUP["cdp.prospects"]=nowStr();
   addRun("cdp_transform","dataset",dt);
-  addRun("cdp_activate_crm","dataset","2.1s");
-  addRun("cdp_activate_sdr","dataset","1.7s");
   if(!document.getElementById("view-datasets").hidden) renderDatasets();
   toast("✓ cdp_transform succeeded","104/104 · ⬦ account_360 + prospects updated");
-  await sleep(500/SPEED);
-  toast("⬦ activation triggered","cdp_activate_crm + cdp_activate_sdr",true);
+  await sleep(650/SPEED);
+  // 3 — data-aware activation (two DAGs, each on its own dataset)
+  toast("⬦ activation triggered","account_360 → cdp_activate_crm · prospects → cdp_activate_sdr",true);
+  await sleep(600/SPEED);
+  showDag("cdp_activate_crm"); await sleep(300/SPEED);
+  const tc=Date.now();
+  await runDag("cdp_activate_crm");
+  addRun("cdp_activate_crm","dataset",((Date.now()-tc)/1000).toFixed(1)+"s");
+  toast("✓ cdp_activate_crm succeeded","account_360 synced to Salesforce");
+  await sleep(450/SPEED);
+  showDag("cdp_activate_sdr"); await sleep(300/SPEED);
+  const ts=Date.now();
+  await runDag("cdp_activate_sdr");
+  addRun("cdp_activate_sdr","dataset",((Date.now()-ts)/1000).toFixed(1)+"s");
+  toast("✓ cdp_activate_sdr succeeded","net-new prospects pushed to outreach");
   btn.disabled=false;$("#trigIcon").textContent="▶";$("#trigLabel").textContent="Trigger DAG";RUNNING=false;
 }
 function setSpeed(s){SPEED=s;$("#sp1").classList.toggle("on",s===1);$("#sp2").classList.toggle("on",s===2);}
