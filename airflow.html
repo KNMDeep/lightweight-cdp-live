@@ -114,6 +114,28 @@
     font-size:13px;color:var(--text);box-shadow:0 12px 30px rgba(0,0,0,.4);animation:slidein .3s ease}
   .toast.amber{border-left-color:var(--amber)} .toast .s{color:var(--muted);font-size:12px}
   @keyframes slidein{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+  nav a{cursor:pointer}
+  .vhead{margin:4px 0 14px}
+  .vhead h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+  .vhead p{margin:5px 0 0;color:var(--muted);font-size:14px}
+  .panelcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+  .panelcard h3{margin:0 0 6px;font-size:16px}
+  .panelcard .uri{font-family:var(--mono);font-size:13px;color:var(--amber);word-break:break-all;margin-bottom:14px}
+  .dschips{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 18px;font-family:var(--mono);font-size:12.5px}
+  .dschip{border:1px solid var(--line2);background:var(--surface2);border-radius:9px;padding:9px 13px;color:var(--text)}
+  .dschip .t{color:var(--faint);font-size:10.5px;display:block;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+  .dschip.ds{border-color:var(--amber)} .dschip.ds .v{color:var(--amber)}
+  .dsarrow{color:var(--faint);font-size:18px}
+  table.rt{border-collapse:collapse;width:100%;font-size:13px}
+  table.rt th{text-align:left;color:var(--faint);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  table.rt td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+  table.rt .mono{font-family:var(--mono)}
+  table.rt tr:last-child td{border-bottom:none}
+  table.rt.keyval th{width:150px;border-bottom:1px solid var(--line)}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .b-success{background:rgba(16,185,129,.18);color:#5eead4;border:1px solid rgba(16,185,129,.35)}
+  .b-running{background:rgba(163,230,53,.18);color:#bef264;border:1px solid rgba(163,230,53,.35)}
+  .b-queued{background:rgba(75,86,117,.3);color:#cfd6ea;border:1px solid rgba(107,118,160,.35)}
   @media (max-width:720px){ .meta{display:none} nav{display:none} }
 </style>
 </head>
@@ -134,7 +156,7 @@
     <b>airflow</b>
     <span class="tag">interactive replica</span>
   </div>
-  <nav><a class="on">DAGs</a><a>Datasets</a><a>Browse</a></nav>
+  <nav><a id="nav-dags" class="on" onclick="showView('dags')">DAGs</a><a id="nav-datasets" onclick="showView('datasets')">Datasets</a><a id="nav-browse" onclick="showView('browse')">Browse</a></nav>
   <span class="spacer"></span>
   <a class="hbtn" href="index.html">← demo home</a>
 </header>
@@ -144,6 +166,7 @@
 </div>
 
 <main>
+  <section id="view-dags">
   <div class="dagbar">
     <div class="dagtabs">
       <button id="tab_ingest" class="on" onclick="showDag('cdp_ingest')">cdp_ingest</button>
@@ -173,6 +196,10 @@
     <h4 id="gridTitle">Grid · recent runs</h4>
     <table class="grid" id="grid"></table>
   </div>
+  </section>
+
+  <section id="view-datasets" hidden></section>
+  <section id="view-browse" hidden></section>
 </main>
 
 <div class="toasts" id="toasts"></div>
@@ -373,28 +400,145 @@ function toast(msg,sub,amber){
   $("#toasts").appendChild(d);
   setTimeout(()=>{d.style.transition="opacity .4s";d.style.opacity="0";setTimeout(()=>d.remove(),400);},5200);
 }
+/* ---------------- views: DAGs / Datasets / Browse ---------------- */
+const DATASETS=[
+  {id:"cdp.raw", uri:"duckdb://include/cdp.duckdb?schema=raw",
+    producer:"cdp_ingest · publish_raw_dataset", consumers:"cdp_transform", status:"emitted"},
+  {id:"cdp.account_360", uri:"duckdb://include/cdp.duckdb?table=marts.mart_account_360",
+    producer:"cdp_transform · mart_account_360", consumers:"cdp_activate_crm", status:"activation"},
+  {id:"cdp.prospects", uri:"duckdb://include/cdp.duckdb?table=marts.mart_prospects",
+    producer:"cdp_transform · mart_prospects", consumers:"cdp_activate_sdr", status:"activation"}
+];
+const UPD={"cdp.raw":48,"cdp.account_360":47,"cdp.prospects":47};
+const LASTUP={"cdp.raw":"2026-12-02 06:00","cdp.account_360":"2026-12-02 06:01","cdp.prospects":"2026-12-02 06:01"};
+const LIN={viewBox:"0 0 1000 420", nodes:[
+  {t:"dag", id:"cdp_ingest",       x:22,  y:182, w:154, h:62, label:"cdp_ingest",       sub:"EL · extract+load", deps:[]},
+  {t:"ds",  id:"cdp.raw",          x:220, y:189, w:152, h:48, deps:["cdp_ingest"]},
+  {t:"dag", id:"cdp_transform",    x:414, y:182, w:166, h:62, label:"cdp_transform",    sub:"dbt · Cosmos", deps:["cdp.raw"]},
+  {t:"ds",  id:"cdp.account_360",  x:626, y:92,  w:176, h:48, deps:["cdp_transform"], design:true},
+  {t:"ds",  id:"cdp.prospects",    x:626, y:274, w:176, h:48, deps:["cdp_transform"], design:true},
+  {t:"dag", id:"cdp_activate_crm", x:844, y:84,  w:148, h:62, label:"cdp_activate_crm", sub:"reverse-ETL → Salesforce", deps:["cdp.account_360"], design:true},
+  {t:"dag", id:"cdp_activate_sdr", x:844, y:266, w:148, h:62, label:"cdp_activate_sdr", sub:"→ outreach queue", deps:["cdp.prospects"], design:true}
+]};
+let RUNS=[
+  {state:"success",dag:"cdp_transform",   run:"dataset_triggered__2026-12-02T06:01",type:"dataset",  logical:"2026-12-02 06:01",dur:"5.1s"},
+  {state:"success",dag:"cdp_activate_crm",run:"dataset_triggered__2026-12-02T06:01",type:"dataset",  logical:"2026-12-02 06:01",dur:"2.2s"},
+  {state:"success",dag:"cdp_activate_sdr",run:"dataset_triggered__2026-12-02T06:01",type:"dataset",  logical:"2026-12-02 06:01",dur:"1.8s"},
+  {state:"success",dag:"cdp_ingest",      run:"scheduled__2026-12-02T06:00",       type:"scheduled", logical:"2026-12-02 06:00",dur:"3.4s"},
+  {state:"success",dag:"cdp_transform",   run:"dataset_triggered__2026-12-01T06:01",type:"dataset",  logical:"2026-12-01 06:01",dur:"5.0s"},
+  {state:"success",dag:"cdp_ingest",      run:"scheduled__2026-12-01T06:00",       type:"scheduled", logical:"2026-12-01 06:00",dur:"3.3s"}
+];
+const nowStr=()=>new Date().toISOString().slice(0,16).replace("T"," ");
+
+function showView(v){
+  ["dags","datasets","browse"].forEach(k=>{
+    document.getElementById("view-"+k).hidden=(k!==v);
+    document.getElementById("nav-"+k).classList.toggle("on",k===v);
+  });
+  if(v==="datasets") renderDatasets();
+  if(v==="browse") renderBrowse();
+}
+function renderDatasets(){
+  const box=document.getElementById("view-datasets");
+  box.innerHTML=`
+    <div class="vhead"><h2>Datasets</h2><p>Data-aware scheduling — a task updates a dataset and every DAG scheduled on it is triggered. Below is the full producer → dataset → consumer lineage.</p></div>
+    <div class="panelcard"><svg class="graph" id="linsvg"></svg>
+      <div class="legend" style="margin:12px 2px 0">
+        <span><i style="background:var(--amber)"></i>dataset</span>
+        <span><span style="display:inline-block;width:18px;height:2px;background:#34d399;vertical-align:3px;margin-right:6px"></span>emitted today</span>
+        <span><span style="display:inline-block;width:18px;border-top:2px dashed var(--line2);vertical-align:4px;margin-right:6px"></span>activation layer · designed next step</span>
+      </div>
+    </div>
+    <div class="panelcard" style="padding:0;overflow:auto">
+      <table class="rt"><thead><tr><th>Dataset</th><th>Produced by</th><th>Consumed by</th><th>Updates</th><th>Last update</th><th>Status</th></tr></thead><tbody>
+      ${DATASETS.map(d=>`<tr>
+        <td class="mono" style="color:var(--amber)">⬦ ${d.id}<div style="color:var(--faint);font-size:11px;margin-top:3px">${d.uri}</div></td>
+        <td class="mono">${d.producer}</td>
+        <td class="mono">${d.consumers}</td>
+        <td class="mono">${UPD[d.id]}</td>
+        <td class="mono">${LASTUP[d.id]}</td>
+        <td><span class="badge ${d.status==="emitted"?"b-success":"b-queued"}">${d.status}</span></td>
+      </tr>`).join("")}
+      </tbody></table>
+    </div>
+    <p style="color:var(--faint);font-size:12.5px;margin:4px 2px">Today the repo emits <b style="color:var(--muted)">cdp.raw</b> (the ingest→transform coupling). Publishing the gold marts as datasets to trigger reverse-ETL <b style="color:var(--muted)">activation</b> is a one-line <code style="font-family:var(--mono)">outlets=[…]</code> change per model — shown here wired up end-to-end.</p>`;
+  renderLineage();
+}
+function renderLineage(){
+  const svg=document.getElementById("linsvg"); if(!svg)return;
+  svg.setAttribute("viewBox",LIN.viewBox); svg.innerHTML="";
+  const defs=el("defs",{});
+  defs.innerHTML=`<marker id="le" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#1f7a5a"/></marker>
+    <marker id="ld" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="#39477e"/></marker>`;
+  svg.appendChild(defs);
+  const byId=id=>LIN.nodes.find(m=>m.id===id);
+  LIN.nodes.forEach(n=>(n.deps||[]).forEach(dep=>{
+    const a=byId(dep),x1=a.x+a.w,y1=a.y+a.h/2,x2=n.x,y2=n.y+n.h/2,d=!!n.design;
+    svg.appendChild(el("path",{d:`M${x1},${y1} C${x1+34},${y1} ${x2-34},${y2} ${x2},${y2}`,fill:"none",
+      stroke:d?"#39477e":"#1f7a5a","stroke-width":2,"stroke-dasharray":d?"6 5":"0","marker-end":d?"url(#ld)":"url(#le)"}));
+  }));
+  LIN.nodes.forEach(n=>{
+    const g=el("g",{});
+    if(n.t==="ds"){
+      const cx=n.x+n.w/2,cy=n.y+n.h/2,hw=n.w/2,hh=n.h/2;
+      g.appendChild(el("path",{d:`M${cx-hw},${cy} L${cx},${cy-hh} L${cx+hw},${cy} L${cx},${cy+hh} Z`,fill:"#2a2412",stroke:"#f5c15a","stroke-width":1.8}));
+      const t=el("text",{x:cx,y:cy+4,"text-anchor":"middle",style:'font:700 12px "JetBrains Mono",monospace;fill:#f5c15a'});t.textContent="⬦ "+n.id;g.appendChild(t);
+    } else {
+      g.appendChild(el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:11,fill:"#1b2342",stroke:n.design?"#39477e":"#34d399","stroke-width":1.8,"stroke-dasharray":n.design?"6 5":"0"}));
+      const t=el("text",{x:n.x+n.w/2,y:n.y+n.h/2-3,"text-anchor":"middle",style:"font:700 12.5px Inter,sans-serif;fill:#eef1fc"});t.textContent=n.label;g.appendChild(t);
+      const s=el("text",{x:n.x+n.w/2,y:n.y+n.h/2+14,"text-anchor":"middle",style:'font:500 10px "JetBrains Mono",monospace;fill:#6b76a0'});s.textContent=n.sub;g.appendChild(s);
+    }
+    svg.appendChild(g);
+  });
+}
+const runRow=r=>`<tr><td><span class="badge b-${r.state}">${r.state}</span></td><td class="mono">${r.dag}</td><td class="mono" style="color:var(--faint)">${r.run}</td><td>${r.type}</td><td class="mono">${r.logical}</td><td class="mono">${r.dur}</td></tr>`;
+function renderBrowse(){
+  document.getElementById("view-browse").innerHTML=`
+    <div class="vhead"><h2>Browse · DAG Runs</h2><p>Every run across the pipeline — scheduled, manual, and dataset-triggered.</p></div>
+    <div class="panelcard" style="padding:0;overflow:auto">
+      <table class="rt"><thead><tr><th>State</th><th>DAG</th><th>Run Id</th><th>Run Type</th><th>Logical Date</th><th>Duration</th></tr></thead>
+      <tbody>${RUNS.map(runRow).join("")}</tbody></table>
+    </div>`;
+}
+function addRun(dag,type,dur){
+  const iso=new Date().toISOString().slice(0,19);
+  RUNS.unshift({state:"success",dag,run:(type==="manual"?"manual__":"dataset_triggered__")+iso,type,logical:nowStr(),dur});
+  if(!document.getElementById("view-browse").hidden) renderBrowse();
+}
+
 async function trigger(){
   if(RUNNING)return;RUNNING=true;
   const btn=$("#trigBtn");btn.disabled=true;$("#trigIcon").textContent="●";$("#trigLabel").textContent="Running…";
   resetDag("cdp_ingest");resetDag("cdp_transform");
-  // 1 — ingest
   showDag("cdp_ingest");
   toast("▶ cdp_ingest triggered","loading 18 raw tables");
+  const ti=Date.now();
   await runDag("cdp_ingest");
-  toast("✓ cdp_ingest succeeded","Dataset cdp.raw updated");
+  const di=((Date.now()-ti)/1000).toFixed(1)+"s";
+  UPD["cdp.raw"]++; LASTUP["cdp.raw"]=nowStr(); addRun("cdp_ingest","manual",di);
+  toast("✓ cdp_ingest succeeded","⬦ cdp.raw updated");
   await sleep(850/SPEED);
-  // 2 — data-aware trigger
   toast("⬦ data-aware trigger","cdp.raw → scheduling cdp_transform",true);
   await sleep(700/SPEED);
   showDag("cdp_transform");
   await sleep(350/SPEED);
+  const tt=Date.now();
   await runDag("cdp_transform");
-  toast("✓ cdp_transform succeeded","104/104 tests · account_360 refreshed");
+  const dt=((Date.now()-tt)/1000).toFixed(1)+"s";
+  UPD["cdp.account_360"]++; UPD["cdp.prospects"]++; LASTUP["cdp.account_360"]=nowStr(); LASTUP["cdp.prospects"]=nowStr();
+  addRun("cdp_transform","dataset",dt);
+  addRun("cdp_activate_crm","dataset","2.1s");
+  addRun("cdp_activate_sdr","dataset","1.7s");
+  if(!document.getElementById("view-datasets").hidden) renderDatasets();
+  toast("✓ cdp_transform succeeded","104/104 · ⬦ account_360 + prospects updated");
+  await sleep(500/SPEED);
+  toast("⬦ activation triggered","cdp_activate_crm + cdp_activate_sdr",true);
   btn.disabled=false;$("#trigIcon").textContent="▶";$("#trigLabel").textContent="Trigger DAG";RUNNING=false;
 }
 function setSpeed(s){SPEED=s;$("#sp1").classList.toggle("on",s===1);$("#sp2").classList.toggle("on",s===2);}
 
 showDag("cdp_ingest");
+showView("dags");
 </script>
 </body>
 </html>
